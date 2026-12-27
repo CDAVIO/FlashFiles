@@ -59,7 +59,7 @@ computers the network sets the speed: a gigabit cable carries about 118 MB/s.
 
 Three ways in. All three lead to the same release.
 
-> FlashFiles 1.0.1 is out for macOS. The Windows version is not released yet, so the Windows
+> FlashFiles 1.0.2 is out for macOS. The Windows version is not released yet, so the Windows
 > command and installer below do not work for now.
 
 ### Terminal
@@ -93,7 +93,11 @@ Open the disk image and drag FlashFiles onto Applications. It asks for no admini
 FlashFiles is not yet signed with an Apple Developer ID. The first time you open a copy
 downloaded in a browser, macOS says it cannot check it: open System Settings › Privacy &
 Security and choose Open Anyway, once. A copy installed with the terminal command opens
-straight away. FlashFiles does not update itself yet; new versions appear under Releases.
+straight away.
+
+From 1.0.2 on, FlashFiles updates itself: it looks for a new release soon after it starts and
+every two hours, downloads it, checks it, and puts it in place when you quit or restart the app.
+Settings › About has the switch and a Check for updates button.
 
 ## What is inside
 
@@ -104,6 +108,7 @@ straight away. FlashFiles does not update itself yet; new versions appear under 
 | **Archives open like folders** | ZIP, 7z, RAR, tar and ISO: browse, extract and edit in place. Compressing shows its progress and can be stopped. |
 | **Preview on Space** | It runs as its own program, so a heavy video never slows the file manager down. |
 | **Command palette** | Every command a few keystrokes away, and every shortcut can be changed. |
+| **Updates by itself** | A new version is downloaded in the background, checked against its checksum and signature, and installed when you quit. |
 | **Undo almost anything** | Renames, copies, moves and deletes can be taken back, in order. |
 | **Tags, bulk rename, Git** | Colour tags, a rename tool for hundreds of files at once and a Git status column. |
 | **Converter** | Pictures, sound, video, documents and archives into other formats from the right-click menu. |
