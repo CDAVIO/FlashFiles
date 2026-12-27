@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashFiles: your files in a flash on macOS and Windows</title>
+<meta name="description" content="FlashFiles is a file manager for macOS and Windows that never freezes: tabs, two panes, archives that open like folders, a preview on Space and fast transfer between your computers.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="canonical" href="https://cdavio.github.io/FlashFiles/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cdavio.github.io/FlashFiles/">
+<meta property="og:title" content="FlashFiles: files in a flash">
+<meta property="og:description" content="A file manager for macOS and Windows that never freezes.">
+<meta property="og:image" content="https://cdavio.github.io/FlashFiles/assets/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --ink:#f5f5f7; --mute:rgba(245,245,247,.66); --faint:rgba(245,245,247,.4);
+  --y:#ffd60a; --y2:#ff9f0a; --b:#ff3b30; --b2:#d4160a;
+  --glass:rgba(255,255,255,.055); --edge:rgba(255,255,255,.2); --edge2:rgba(255,255,255,.1);
+  --r:26px; --blur:blur(22px) saturate(1.6);
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight","Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+html{background:#000;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;background:#000;overflow-x:hidden;padding-bottom:120px}
+a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+i{font-style:normal}
+:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:99;background:#fff;color:#000;padding:8px 12px;border-radius:8px}
+kbd{font:600 12px/1 var(--mono);padding:7px 9px;border:1px solid var(--edge);border-bottom-width:2px;border-radius:8px;background:rgba(255,255,255,.06)}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:var(--r);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 30px 80px -30px rgba(0,0,0,.9)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,4vw,44px)}
+
+/* top brand */
+.top{position:fixed;inset:0 0 auto;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(18px,3vw,34px);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.03em;text-decoration:none}
+.brand svg{width:32px;height:32px}
+.pill{display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 17px;border-radius:999px;font-size:14.5px;font-weight:560;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid var(--edge);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);transition:background .25s,transform .25s var(--ease),box-shadow .25s}
+.pill:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}
+.pill svg{width:16px;height:16px}.pill:disabled{opacity:.4;pointer-events:none}
+.pill.w{background:#fff;color:#000;border-color:#fff}
+.pill.w:hover{background:#fff;box-shadow:0 0 50px rgba(255,255,255,.45)}
+.pill.xl{height:56px;padding:0 30px;font-size:17.5px}.pill.xl svg{width:19px;height:19px}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;padding:88px 20px 112px;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aur{position:absolute;border-radius:50%;filter:blur(120px);pointer-events:none;opacity:.5;will-change:transform}
+.aur.a{width:50vw;height:50vw;left:-14vw;bottom:-18vh;background:radial-gradient(closest-side,var(--y2),transparent);animation:drift 16s ease-in-out infinite alternate}
+.aur.b{width:62vw;height:62vw;right:-18vw;top:-14vh;background:radial-gradient(closest-side,var(--b2),transparent);animation:drift 19s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(9vw,-7vh) scale(1.18)}}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,#000);pointer-events:none}
+.hin{position:relative;z-index:1;will-change:transform,opacity}
+.app{--rx:10deg;--ry:-16deg;width:clamp(130px,19vh,214px);aspect-ratio:1;margin:0 auto 30px;position:relative;perspective:900px}
+.app .t{position:absolute;inset:0;transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .3s ease-out;border-radius:22.5%;
+  box-shadow:0 60px 110px -30px #000,0 0 130px -20px rgba(255,59,48,.8),0 0 130px -30px rgba(255,214,10,.6)}
+.app svg{position:absolute;inset:0;width:100%;height:100%;border-radius:22.5%}
+.app .doc{animation:goA 2.8s var(--ease) infinite;transform-box:fill-box;transform-origin:center}.app .echo{animation:goB 2.8s var(--ease) infinite}
+@keyframes goA{0%,100%{transform:none}45%{transform:scale(1.09) rotate(-3deg)}}
+@keyframes goB{0%,100%{transform:none}45%{transform:translateY(7px)}}
+.app .spec{position:absolute;inset:0;border-radius:22.5%;background:radial-gradient(circle at var(--sx,30%) var(--sy,10%),rgba(255,255,255,.42),transparent 42%);mix-blend-mode:screen;pointer-events:none}
+.app::after{content:"";position:absolute;left:8%;right:8%;bottom:-34%;height:30%;background:radial-gradient(closest-side,rgba(255,59,48,.55),rgba(255,214,10,.2) 55%,transparent);filter:blur(22px)}
+h1{font-size:clamp(52px,min(9.8vw,17.5vh),168px);line-height:.92;letter-spacing:-.05em;font-weight:700;margin:0 0 26px}
+h1 span{display:block;opacity:0;transform:translateY(60px) scale(.94);filter:blur(22px);animation:rise 1.3s var(--ease) forwards}
+h1 span:nth-child(2){animation-delay:.18s}
+@keyframes rise{to{opacity:1;transform:none;filter:none}}
+.gy,.gb,.gm{-webkit-background-clip:text;background-clip:text;color:transparent;background-size:220% 100%;animation:sheen 6s ease-in-out infinite alternate}
+.gy{background-image:linear-gradient(100deg,#fff3a0,var(--y) 35%,var(--y2) 60%,#fff3a0)}
+.gb{background-image:linear-gradient(100deg,#ffb0a8,var(--b) 35%,var(--b2) 60%,#ffb0a8)}
+.gm{background-image:linear-gradient(100deg,var(--y) 8%,#ff9f0a 40%,var(--b) 72%,var(--y))}
+@keyframes sheen{to{background-position:100% 0}}
+.lede{font-size:clamp(18px,2.1vw,26px);line-height:1.35;color:var(--mute);max-width:27em;margin:0 auto 30px;letter-spacing:-.012em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.fine{margin:18px 0 0;font-size:13.5px;color:var(--faint)}
+
+/* sections */
+section{position:relative;padding:clamp(90px,14vh,170px) 0 0}
+.eye{font-size:15px;font-weight:650;letter-spacing:.02em;margin:0 0 14px;display:inline-flex;align-items:center;gap:10px}
+.eye::before{content:"";width:24px;height:8px;border-radius:9px;background:linear-gradient(90deg,var(--b) 50%,var(--y) 50%)}
+h2{font-size:clamp(38px,6.4vw,92px);line-height:.98;letter-spacing:-.052em;font-weight:700;margin:0 0 22px;max-width:12em}
+.sub{font-size:clamp(17px,1.7vw,22px);color:var(--mute);max-width:32em;margin:0 0 46px;line-height:1.4;letter-spacing:-.01em}
+.center{text-align:center}.center h2,.center .sub{margin-left:auto;margin-right:auto}
+.js .rv{opacity:0;transform:translateY(50px) scale(.97);filter:blur(16px);transition:opacity 1s var(--ease),transform 1s var(--ease),filter 1s var(--ease);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none;filter:none}
+.note{font-size:13.5px;color:var(--faint);line-height:1.5}
+
+/* the window */
+.device{perspective:1600px;margin-top:10px}
+.win{--t:0;transform-origin:50% 0;transform:rotateX(calc((1 - var(--t))*36deg)) scale(calc(.78 + var(--t)*.22));opacity:calc(.25 + var(--t)*.75);
+  border:1px solid var(--edge);border-radius:18px;background:rgba(14,16,22,.82);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);overflow:hidden;font-size:13.5px;position:relative;outline:0;text-align:left;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 80px 160px -50px #000,0 0 200px -40px rgba(255,59,48,.65),0 0 170px -60px rgba(255,214,10,.6)}
+.bar{display:flex;align-items:center;gap:8px;height:46px;padding:0 16px;background:rgba(255,255,255,.04);border-bottom:1px solid var(--edge2)}
+.dots{display:flex;gap:8px;margin-right:10px}.dots b{width:12px;height:12px;border-radius:50%}
+.dots b:nth-child(1){background:#ff5f57}.dots b:nth-child(2){background:#febc2e}.dots b:nth-child(3){background:#28c840}
+.wt{padding:7px 14px;border-radius:9px;color:var(--faint);white-space:nowrap}.wt.on{background:rgba(255,255,255,.1);color:#fff}
+.panes{display:grid;grid-template-columns:1fr 1fr}
+.pn{min-width:0;border-top:2px solid transparent;transition:border-color .2s}.pn+.pn{border-left:1px solid var(--edge2)}
+.pn.act.l{border-top-color:var(--y)}.pn.act.r{border-top-color:var(--b)}
+.crumb{padding:11px 18px;color:var(--mute);border-bottom:1px solid var(--edge2);font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb b{color:#fff;font-weight:500}
+.row{display:grid;grid-template-columns:20px 1fr auto;gap:11px;align-items:center;padding:8px 18px;cursor:default;white-space:nowrap}
+.row span{overflow:hidden;text-overflow:ellipsis}.row small{color:var(--faint);font:11.5px var(--mono)}
+.row:hover{background:rgba(255,255,255,.05)}
+.l .row.sel{background:rgba(255,214,10,.17);box-shadow:inset 3px 0 var(--y)}.r .row.sel{background:rgba(255,59,48,.24);box-shadow:inset 3px 0 var(--b)}
+.ic{width:18px;height:14px;border-radius:3.5px;background:linear-gradient(#ffe45c,var(--y2));position:relative;display:block}
+.ic::before{content:"";position:absolute;left:0;top:-3px;width:8px;height:5px;border-radius:2.5px 2.5px 0 0;background:#ffe45c}
+.ic.f{width:13px;height:16px;margin-left:2px;background:none;border:1.5px solid rgba(255,255,255,.55);border-radius:3px}.ic.f::before{display:none}
+.ic.z{background:linear-gradient(#ff7a70,var(--b2))}.ic.z::before{background:#ff7a70}
+.stat{display:flex;justify-content:space-between;padding:10px 18px;border-top:1px solid var(--edge2);color:var(--faint);font:11.5px var(--mono)}
+.look{position:absolute;inset:46px 0 0;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s}
+.look.on{opacity:1;pointer-events:auto}
+.look>div{width:min(420px,82%);border:1px solid var(--edge);border-radius:20px;background:rgba(22,25,33,.9);overflow:hidden;transform:scale(.8);transition:transform .4s cubic-bezier(.2,1.4,.4,1);box-shadow:0 40px 90px -20px #000}
+.look.on>div{transform:none}
+.art{height:190px;background:radial-gradient(160px 120px at 28% 60%,var(--y),transparent 70%),radial-gradient(210px 150px at 72% 40%,var(--b),transparent 70%),#07080b}
+.look p{margin:0;padding:13px 16px;display:flex;justify-content:space-between;font-size:13.5px}.look p small{color:var(--faint)}
+.hint{display:flex;align-items:center;justify-content:center;gap:10px;margin:26px 0 0;font-size:14px;color:var(--faint)}
+
+/* marquee */
+.mq{overflow:hidden;margin-top:70px;-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mq div{display:flex;width:max-content;animation:mq 46s linear infinite}
+.mq span{padding:8px 26px;font-size:clamp(24px,3.4vw,46px);font-weight:700;letter-spacing:-.035em;white-space:nowrap}
+.mq span:nth-child(3n+1){color:var(--y)}.mq span:nth-child(3n+2){color:#fff}.mq span:nth-child(3n){color:var(--b)}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* get: three ways */
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:left}
+.way{padding:28px 26px 26px;display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:310px;transition:opacity 1s var(--ease),transform .6s var(--ease),filter 1s var(--ease),border-color .3s}
+.way.in:hover{transform:translateY(-10px);border-color:rgba(255,255,255,.4)}
+.way::before,.fx::before{content:"";position:absolute;width:520px;height:520px;left:calc(var(--mx,-999px) - 260px);top:calc(var(--my,-999px) - 260px);background:radial-gradient(closest-side,var(--glow),transparent);pointer-events:none}
+.way:nth-child(1){--glow:rgba(255,214,10,.2)}.way:nth-child(2){--glow:rgba(255,255,255,.13)}.way:nth-child(3){--glow:rgba(255,59,48,.3)}
+.way>*,.fx>*{position:relative}
+.badge{width:62px;height:62px;border-radius:27%;display:grid;place-items:center;margin-bottom:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 34px -10px var(--sh)}
+.badge svg{width:29px;height:29px}
+.way:nth-child(1) .badge{background:linear-gradient(160deg,#fff08a,var(--y) 45%,var(--y2));color:#000;--sh:rgba(255,214,10,.7)}
+.way:nth-child(2) .badge{background:linear-gradient(160deg,#fff,#c9c9d2);color:#000;--sh:rgba(255,255,255,.4)}
+.way:nth-child(3) .badge{background:linear-gradient(160deg,#ff9d94,var(--b) 45%,#c2140a);color:#fff;--sh:rgba(255,59,48,.8)}
+.way h3{font-size:28px;letter-spacing:-.03em;margin:0 0 6px}.way p{margin:0 0 20px;color:var(--mute);font-size:15.5px;line-height:1.45}
+.code{margin-top:auto;font:12.5px/1.6 var(--mono);background:rgba(0,0,0,.5);border:1px solid var(--edge2);border-radius:14px;padding:12px 14px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;min-height:46px}
+.code::-webkit-scrollbar{display:none}.code .p{color:var(--y);margin-right:9px;user-select:none}
+.caret{display:inline-block;width:7px;height:1.05em;background:var(--y);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.acts{display:flex;gap:8px;margin-top:12px}.acts .pill{height:38px;font-size:14px;flex:1;justify-content:center}
+.os{display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--edge2);margin-bottom:34px}
+.os button{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:8px 18px;border-radius:999px;font-size:14.5px;color:var(--mute);transition:.25s}
+.os button svg{width:15px;height:15px;flex:none}.os.sm{margin:18px 0 0}.os.sm button{padding:6px 14px;font-size:13.5px}
+.os button[aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+
+/* speed */
+.read output{display:block;font-size:clamp(130px,30vw,400px);line-height:.8;font-weight:700;letter-spacing:-.07em;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,var(--y) 18%,#fff 50%,var(--b) 82%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 70px rgba(255,59,48,.4))}
+.read p{font-size:clamp(18px,2.2vw,28px);color:var(--mute);margin:14px 0 0;letter-spacing:-.02em}.read p b{color:#fff}
+.lab{margin:44px auto 0;max-width:760px;text-align:left;overflow:hidden}
+.lab header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--edge2);font-size:14px;color:var(--mute)}
+.lab header button{padding:8px 14px;border:1px solid var(--edge2);background:none;border-radius:999px;font-size:13.5px;color:var(--mute)}
+.lab header button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.lab header .again{margin-left:auto;border-color:var(--edge);color:#fff}
+.ticks{display:flex;gap:5px;padding:16px;flex-wrap:wrap}
+.ticks i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.1);transition:.15s}
+.ticks i.on{background:var(--y);box-shadow:0 0 12px var(--y)}.ticks i.on.late{background:var(--b);box-shadow:0 0 12px var(--b)}
+.vl{height:224px;overflow:auto;border-top:1px solid var(--edge2);position:relative;font:12.5px var(--mono);scrollbar-color:#444 transparent}
+.vl .sp{position:relative}
+.vl .r{position:absolute;left:0;right:0;height:28px;display:grid;grid-template-columns:70px 1fr 90px;align-items:center;padding:0 18px;color:var(--mute)}
+.vl .r b{color:var(--faint);font-weight:400}.vl .r u{text-decoration:none;text-align:right;color:var(--faint)}
+.vl .r:nth-child(odd){background:rgba(255,255,255,.03)}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.fx{grid-column:span 2;padding:28px 26px 26px;min-height:236px;display:flex;flex-direction:column;position:relative;overflow:hidden;--glow:rgba(255,214,10,.16);transition:opacity 1s var(--ease),transform .6s var(--ease),filter 1s var(--ease),border-color .3s}
+.fx.wide{grid-column:span 3}.fx.full{grid-column:span 4}
+.fx.in:hover{transform:translateY(-8px);border-color:rgba(255,255,255,.38)}
+.fx:nth-child(even){--glow:rgba(255,59,48,.26)}
+.fx strong{display:block;font-size:clamp(70px,9vw,128px);line-height:.82;letter-spacing:-.06em;font-weight:700;margin-bottom:18px}
+.fx h3{margin:0 0 8px;font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.fx p{margin:0 0 20px;font-size:15.5px;color:var(--mute);line-height:1.45}
+.chips{margin-top:auto;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.chips span{font:12.5px var(--mono);padding:6px 11px;border:1px solid var(--edge2);color:var(--mute);border-radius:999px;background:rgba(0,0,0,.3)}
+.chips .cy{border-color:rgba(255,214,10,.6);color:var(--y)}.chips .cb{border-color:rgba(255,59,48,.7);color:#ff9d94}
+
+/* preview */
+.pv{display:grid;grid-template-columns:1fr 1.25fr;min-height:420px;overflow:hidden}
+.keyside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;border-right:1px solid var(--edge2);padding:28px;text-align:center}
+.space{width:min(260px,80%);height:76px;border-radius:17px;border:1px solid var(--edge);border-bottom-width:8px;background:linear-gradient(#2c2f3b,#14161d);font:600 15px var(--mono);letter-spacing:.16em;transition:transform .08s,border-bottom-width .08s;box-shadow:0 24px 54px -18px #000,inset 0 1px 0 rgba(255,255,255,.28)}
+.space:active,.space.dn{transform:translateY(6px);border-bottom-width:2px}
+.view{position:relative;display:grid;place-items:center;padding:28px;overflow:hidden}
+.card{width:min(440px,100%);border:1px solid var(--edge);border-radius:20px;background:rgba(22,25,33,.92);overflow:hidden;transition:transform .5s cubic-bezier(.2,1.3,.4,1),opacity .3s;transform:scale(.5) translateY(60px);opacity:0;box-shadow:0 40px 90px -20px #000,0 0 120px -40px rgba(255,59,48,.7)}
+.pv.open .card{transform:none;opacity:1}
+.fileico{position:absolute;display:flex;flex-direction:column;align-items:center;gap:12px;font:13px var(--mono);color:var(--mute);transition:.3s}
+.fileico i{width:70px;height:86px;border-radius:12px;border:1.5px solid var(--edge);background:linear-gradient(160deg,rgba(255,214,10,.35),rgba(255,59,48,.35))}
+.pv.open .fileico{opacity:0;transform:scale(.7)}
+.card .a{height:220px;position:relative;overflow:hidden;background:#07080b}
+.card .a[data-k=img]{background:radial-gradient(180px 130px at 25% 65%,var(--y),transparent 70%),radial-gradient(240px 170px at 75% 35%,var(--b),transparent 70%),#07080b}
+.card .a pre{margin:0;padding:20px 22px;font:13px/1.75 var(--mono);color:var(--mute)}.card .a pre b{color:var(--y);font-weight:400}.card .a pre i{color:#ff9d94}
+.wave{display:flex;align-items:center;gap:3px;height:100%;padding:0 22px}
+.wave i{flex:1;background:linear-gradient(var(--y),var(--b));border-radius:3px;animation:wv 1.1s ease-in-out infinite alternate}
+@keyframes wv{to{transform:scaleY(.25)}}
+.card footer{display:flex;justify-content:space-between;padding:13px 16px;font-size:14px}.card footer small{color:var(--faint)}
+
+/* send */
+.send{padding:60px 34px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;overflow:hidden}
+.dev{width:180px;text-align:center;font-size:15.5px;font-weight:600}
+.dev i{display:grid;place-items:center;height:120px;border-radius:22px;margin-bottom:14px;border:1px solid rgba(255,255,255,.4)}
+.dev.a i{background:linear-gradient(160deg,#ff9d94,var(--b) 45%,#c2140a);box-shadow:0 0 100px -10px rgba(255,59,48,.95),inset 0 1px 0 rgba(255,255,255,.6)}
+.dev.b i{background:linear-gradient(160deg,#fff08a,var(--y) 45%,var(--y2));box-shadow:0 0 100px -10px rgba(255,214,10,.8),inset 0 1px 0 rgba(255,255,255,.7)}
+.dev i svg{width:54px;height:54px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.dev.a i{color:#fff}.dev.b i{color:#1d1d1f}.dev.b i svg{width:46px;height:46px;filter:none}
+.dev small{display:block;color:var(--faint);font:12px var(--mono);margin-top:3px;font-weight:400}
+.wire{position:relative;height:90px}
+.wire::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,var(--b),var(--y));opacity:.4}
+.wire b{position:absolute;top:50%;left:0;width:120px;height:8px;margin-top:-4px;border-radius:8px;background:linear-gradient(90deg,transparent,var(--b),#fff 70%,var(--y));animation:fly 1.1s cubic-bezier(.6,0,.2,1) infinite;box-shadow:0 0 30px rgba(255,255,255,.6)}
+.wire b:nth-child(2){animation-delay:.37s;margin-top:-22px}.wire b:nth-child(3){animation-delay:.74s;margin-top:14px}
+@keyframes fly{0%{left:-120px;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:100%;opacity:0}}
+.pair{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font:600 15px var(--mono);letter-spacing:.34em;color:var(--mute);white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+.cols>div{padding:26px}.cols h3{font-size:21px;margin:0 0 8px;letter-spacing:-.02em}.cols p{font-size:15.5px;color:var(--mute);line-height:1.45;margin:0}
+
+/* install */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
+.steps>div{padding:30px 26px 28px;position:relative;overflow:hidden}
+.steps>div::before{counter-increment:s;content:counter(s);display:block;font-size:120px;line-height:.82;font-weight:700;letter-spacing:-.06em;margin-bottom:22px}
+.steps>div:nth-child(1)::before{color:var(--b)}.steps>div:nth-child(3)::before{color:var(--y)}
+.steps h3{margin:0 0 8px;font-size:25px;letter-spacing:-.03em}.steps p{margin:0;color:var(--mute);font-size:15.5px;line-height:1.45}
+.final{margin-top:clamp(90px,14vh,170px);padding:clamp(80px,13vh,150px) 24px;text-align:center;position:relative;overflow:hidden;border-radius:44px;border:1px solid var(--edge);
+  background:radial-gradient(760px 380px at 15% 0,rgba(255,45,30,.65),transparent 70%),radial-gradient(700px 360px at 85% 100%,rgba(255,159,10,.5),transparent 70%),#06070a}
+.final h2{font-size:clamp(48px,9.4vw,140px);margin:0 auto 18px;max-width:8em;line-height:.92}
+.final p{color:var(--mute);margin:0 auto 34px;max-width:28em;font-size:clamp(17px,1.8vw,22px)}
+footer.end{padding:54px 20px 10px;color:var(--faint);font-size:13.5px;text-align:center}
+
+/* the dock */
+.dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;display:flex;align-items:flex-end;gap:9px;padding:9px 11px;height:66px;border-radius:24px;
+  background:rgba(255,255,255,.085);border:1px solid var(--edge);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 30px 70px -18px rgba(0,0,0,.95)}
+.dock a{--s:1;width:calc(46px*var(--s));height:calc(46px*var(--s));flex:none;border-radius:27%;display:grid;place-items:center;position:relative;text-decoration:none;transition:width .14s ease-out,height .14s ease-out;
+  background:linear-gradient(160deg,#3b3d48,#15161c);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 14px -6px #000;color:#fff}
+.dock a svg{width:52%;height:52%}
+.dock a.home{background:none;box-shadow:none}.dock a.home svg{width:100%;height:100%}
+.dock a.on{background:linear-gradient(160deg,#ff9d94,var(--b) 45%,#c2140a)}
+.dock a.on:nth-child(odd){background:linear-gradient(160deg,#fff08a,var(--y) 45%,var(--y2));color:#000}
+.dock a.get{background:linear-gradient(160deg,#fff,#d2d2da);color:#000}
+.dock a::after{content:"";position:absolute;bottom:-7px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:3px;background:#fff;opacity:0;transition:opacity .2s}
+.dock a.on::after{opacity:.9}
+.dock a em{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%) translateY(6px);font:500 12.5px var(--sans);padding:6px 11px;border-radius:9px;white-space:nowrap;background:rgba(40,42,52,.92);border:1px solid var(--edge);opacity:0;pointer-events:none;transition:.18s}
+.dock a:hover em,.dock a:focus-visible em{opacity:1;transform:translateX(-50%)}
+.dock hr{width:1px;height:38px;border:0;background:var(--edge);margin:0 2px 4px}
+
+.meas{margin-top:clamp(70px,9vw,130px)}
+.mh{font-size:clamp(30px,4.4vw,60px);letter-spacing:-.045em;line-height:1;margin:0 0 16px;font-weight:700}
+.meas .sub{margin-bottom:30px;max-width:36em}.meas .note{margin-top:16px;max-width:60em}
+.cmp{padding:clamp(18px,3vw,34px)}
+.cmp-row{display:grid;grid-template-columns:minmax(130px,220px) 1fr;gap:8px 28px;padding:18px 0;border-top:1px solid rgba(255,255,255,.1);align-items:center}
+.cmp-row:first-child{border-top:0;padding-top:4px}
+.cmp-what{font-size:18px;font-weight:650;letter-spacing:-.015em}
+.cmp-what small{display:block;font-weight:400;color:var(--faint);font-size:13px;margin-top:3px;letter-spacing:0}
+.mbar{display:grid;grid-template-columns:150px 1fr 74px;align-items:center;gap:14px;font-size:14.5px;color:var(--mute);margin:6px 0}
+.mbar i{display:block;height:12px;border-radius:9px;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+.mbar i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);min-width:7px;border-radius:9px;background:rgba(255,255,255,.36);transform-origin:left;transition:transform 1.2s cubic-bezier(.2,.8,.2,1) .2s}
+.js .rv:not(.in) .mbar i::after{transform:scaleX(0)}
+.mbar b{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.mbar.lead{color:#fff}.mbar.lead b{color:var(--y)}
+.mbar.lead i::after{background:linear-gradient(90deg,var(--y),var(--b));box-shadow:0 0 18px rgba(255,214,10,.6)}
+.cmp-x{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;border-top:1px solid rgba(255,255,255,.1);padding-top:22px;margin-top:6px}
+.cmp-x strong{font-size:clamp(56px,7vw,100px);line-height:.85;letter-spacing:-.06em;font-weight:700}
+.cmp-x p{margin:0;color:var(--mute);font-size:clamp(16px,1.7vw,21px);letter-spacing:-.01em}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}.tri .fx{grid-column:auto}
+@media (max-width:900px){.cmp-row{grid-template-columns:1fr}.mbar{grid-template-columns:112px 1fr 62px;gap:10px;font-size:13.5px}.tri{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .ways,.cols,.steps{grid-template-columns:1fr}.bento{grid-template-columns:1fr}.fx,.fx.wide,.fx.full{grid-column:auto}
+  .pv{grid-template-columns:1fr}.keyside{border-right:0;border-bottom:1px solid var(--edge2)}
+  .send{grid-template-columns:1fr;justify-items:center}.wire{width:100%}
+  .panes{grid-template-columns:1fr}.pn.r{display:none}
+  .dock{gap:5px;padding:7px;height:52px;bottom:12px}.dock a{width:34px;height:34px}.dock a em{display:none}.dock hr{height:28px;margin:0 0 4px}
+  .top .pill span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}h1 span{opacity:1;transform:none;filter:none}html{scroll-behavior:auto}.js .rv{opacity:1;transform:none;filter:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#window">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon" viewBox="0 0 1024 1024"><!--ICON--><defs><linearGradient id="ff-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3c44"/><stop offset=".42" stop-color="#101014"/><stop offset="1" stop-color="#000"/></linearGradient><radialGradient id="ff-top" cx="512" cy="-60" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".55" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="ff-gr" cx="512" cy="560" r="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff3b30" stop-opacity=".55"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient><linearGradient id="ff-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient><linearGradient id="ff-back" x1="0" y1="306" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d92b20"/><stop offset=".3" stop-color="#8f0f07"/><stop offset="1" stop-color="#5a0602"/></linearGradient><linearGradient id="ff-r" x1="0" y1="412" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".28" stop-color="#ff3b30"/><stop offset="1" stop-color="#b00d05"/></linearGradient><linearGradient id="ff-shine" x1="0" y1="412" x2="0" y2="562" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="ff-rim" x1="0" y1="412" x2="0" y2="740" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".3" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><radialGradient id="ff-gy" cx="512" cy="578" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd60a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></radialGradient><linearGradient id="ff-y" x1="0" y1="-153" x2="0" y2="153" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbd0"/><stop offset=".45" stop-color="#ffe23a"/><stop offset="1" stop-color="#ffb800"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#ff-tile)"/><rect width="1024" height="1024" rx="230" fill="url(#ff-gr)"/><rect width="1024" height="1024" rx="230" fill="url(#ff-top)"/><rect x="4" y="4" width="1016" height="1016" rx="226" fill="none" stroke="url(#ff-edge)" stroke-width="8"/><g class="jet"><path d="M232,356 a50,50 0 0 1 50,-50 H420 a40,40 0 0 1 30,14 l28,30 a40,40 0 0 0 30,14 H742 a50,50 0 0 1 50,50 V690 a50,50 0 0 1 -50,50 H282 a50,50 0 0 1 -50,-50 Z" transform="translate(0 26)" fill="#000" fill-opacity=".35"/><path d="M232,356 a50,50 0 0 1 50,-50 H420 a40,40 0 0 1 30,14 l28,30 a40,40 0 0 0 30,14 H742 a50,50 0 0 1 50,50 V690 a50,50 0 0 1 -50,50 H282 a50,50 0 0 1 -50,-50 Z" fill="url(#ff-back)"/><path d="M282,312 H420" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/></g><g class="echo"><rect x="232" y="412" width="560" height="328" rx="54" transform="translate(0 -10)" fill="#000" fill-opacity=".28"/><rect x="232" y="412" width="560" height="328" rx="54" fill="url(#ff-r)"/><rect x="232" y="412" width="560" height="328" rx="54" fill="url(#ff-shine)"/><rect x="235" y="415" width="554" height="322" rx="51" fill="none" stroke="url(#ff-rim)" stroke-width="6"/><rect x="232" y="412" width="560" height="328" rx="54" fill="url(#ff-gy)"/></g><g class="doc"><g transform="translate(512 578) scale(.86)"><path d="M40,-153 L-86,35 H-10 L-44,153 L86,-39 H8 Z" transform="translate(0 14)" fill="#6e0803" fill-opacity=".5" stroke="#6e0803" stroke-opacity=".5" stroke-linejoin="round" stroke-width="22"/><path d="M40,-153 L-86,35 H-10 L-44,153 L86,-39 H8 Z" fill="url(#ff-y)" stroke="url(#ff-y)" stroke-linejoin="round" stroke-width="22"/></g></g><!--/ICON--></symbol>
+  <symbol id="gh" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></symbol>
+    <symbol id="os-mac" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+<symbol id="os-win" viewBox="0 0 24 24"><path fill="currentColor" d="M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623z"/></symbol>
+<symbol id="i-win" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M3 9.500h18M12 9.500V20"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 5 5-5 5M13 17h6"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.200 18a9 9 0 1 1 15.600 0M12 13.500l4.500-5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500 21 3Z"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.500v11m0 0 4.500-4.500M12 14.500 7.500 10M4.500 20h15"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9L12 3Zm0 9 8-4.500M12 12v9m0-9L4 7.500"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="FlashFiles"><svg><use href="#icon"/></svg>FlashFiles</a>
+  <a class="pill" data-repo href="#" aria-label="Star on GitHub"><svg><use href="#gh"/></svg><span>Star on GitHub</span></a>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="aur a"></div><div class="aur b"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="hin">
+    <div class="app" aria-hidden="true"><div class="t"><svg viewBox="0 0 1024 1024" id="bigicon"></svg><div class="spec"></div></div></div>
+    <h1><span>Files in</span><span><i class="gm">a flash.</i></span></h1>
+    <p class="lede">FlashFiles is a file manager for macOS and Windows that never freezes. Written in Rust, drawn on the GPU.</p>
+    <div class="cta">
+      <a class="pill w xl" data-dl href="#"><svg aria-hidden="true"><use data-os-icon href="#os-mac"/></svg><span data-dl-label>Download for macOS</span></a>
+      <a class="pill xl" href="#get"><svg><use href="#i-term"/></svg>Install from the terminal</a>
+    </div>
+    <div class="os sm" role="group" aria-label="Operating system"><button data-os="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#os-mac"/></svg>macOS</button><button data-os="win" aria-pressed="false"><svg aria-hidden="true"><use href="#os-win"/></svg>Windows</button></div>
+    <p class="fine">Free · macOS 26 on Apple silicon and Intel · Windows 11: coming soon</p>
+  </div>
+</section>
+
+<section id="window">
+  <div class="wrap center">
+    <p class="eye rv">The window</p>
+    <h2 class="rv">Everything in view. Nothing in the way.</h2>
+    <p class="sub rv">Listing, icons, thumbnails and every copy run beside the interface instead of inside it. A slow network share or a folder of 100,000 files cannot stall it.</p>
+    <div class="device">
+      <div class="win" id="win" tabindex="0" aria-label="FlashFiles window demo. Select a file and press Space to preview it.">
+        <div class="bar"><div class="dots"><b></b><b></b><b></b></div><span class="wt on">Projects</span><span class="wt">site-backup.zip</span><span class="wt" style="opacity:.5">+</span></div>
+        <div class="panes">
+          <div class="pn l act" data-side="l"><div class="crumb">Home › <b>Projects</b></div><div class="rows"></div><div class="stat"><span>10 items</span><span>1 selected</span></div></div>
+          <div class="pn r" data-side="r"><div class="crumb">Downloads › <b>site-backup.zip</b></div><div class="rows"></div><div class="stat"><span>archive, opened as a folder</span><span>7 items</span></div></div>
+        </div>
+        <div class="look" id="look"><div><div class="art"></div><p><span id="lookname">cover-art.psd</span><small id="lookmeta">29.6 MB</small></p></div></div>
+      </div>
+    </div>
+    <p class="hint"><kbd>Space</kbd> Click a file, then press Space to preview it. Click the other pane to switch sides.</p>
+  </div>
+  <div class="mq" aria-hidden="true"><div id="mq"></div></div>
+</section>
+
+<section id="get">
+  <div class="wrap center">
+    <p class="eye rv">Get FlashFiles</p>
+    <h2 class="rv">Three ways in. One release.</h2>
+    <div class="os rv" role="group" aria-label="Operating system"><button data-os="mac" aria-pressed="true"><svg aria-hidden="true"><use href="#os-mac"/></svg>macOS</button><button data-os="win" aria-pressed="false"><svg aria-hidden="true"><use href="#os-win"/></svg>Windows</button></div>
+    <div class="ways">
+      <div class="way glass rv">
+        <div class="badge"><svg><use href="#i-term"/></svg></div>
+        <h3>Terminal</h3><p>One line. It fetches the latest release, checks it and installs it.</p>
+        <div class="code"><span class="p" data-prompt>$</span><span id="typed"></span><span class="caret"></span></div>
+        <div class="acts"><button class="pill" data-copy="terminal">Copy the command</button></div>
+      </div>
+      <div class="way glass rv" style="--d:.1s">
+        <div class="badge"><svg><use href="#gh"/></svg></div>
+        <h3>GitHub</h3><p>Every release with its notes, and the place to report a bug or ask for a feature.</p>
+        <div class="code"><span class="p">→</span><span data-clone></span></div>
+        <div class="acts"><button class="pill" data-copy="github">Copy</button><a class="pill w" data-repo href="#">Open</a></div>
+      </div>
+      <div class="way glass rv" style="--d:.2s">
+        <div class="badge"><svg><use href="#i-box"/></svg></div>
+        <h3>Application</h3><p data-appnote></p>
+        <div class="code"><span class="p">↓</span><span data-file></span></div>
+        <div class="acts"><button class="pill" data-copy="app">Copy link</button><a class="pill w" data-dl href="#"><svg aria-hidden="true"><use data-os-icon href="#os-mac"/></svg><span data-dl-word>Download</span></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="speed">
+  <div class="wrap center">
+    <p class="eye rv">Speed</p>
+    <h2 class="rv">It draws first. Then it reads the disk.</h2>
+    <p class="sub rv">The demo below does the same thing inside this page, on your machine, right now.</p>
+    <div class="read rv"><output id="ms" aria-live="polite">0</output><p>milliseconds to name, sort and draw <b id="nlabel">100,000</b> files</p></div>
+    <div class="lab glass rv">
+      <header>Folder size
+        <button data-n="1000" aria-pressed="false">1,000</button><button data-n="10000" aria-pressed="false">10,000</button><button data-n="100000" aria-pressed="true">100,000</button>
+        <button class="again" id="again">Run again</button>
+      </header>
+      <div class="ticks" id="ticks" aria-hidden="true"></div>
+      <div class="vl" id="vl" tabindex="0" aria-label="The generated folder. Scroll it."><div class="sp"></div></div>
+    </div>
+    <p class="note rv" style="margin:16px auto 0;max-width:46em">Measured live in your browser: the names are generated, sorted and the first screen drawn, and only the rows you can see exist at any moment. One dot is 5 ms. It demonstrates the idea; it is not a benchmark of the app.</p>
+  </div>
+  <div class="wrap meas" id="measured">
+    <h3 class="mh rv">On a Mac, measured.</h3>
+    <p class="sub rv">Reading a folder with every item's name, size, dates and kind, then sorting it. The shorter the bar, the faster.</p>
+    <div class="cmp glass rv">
+      <div class="cmp-row"><div class="cmp-what">1,000 files</div><div><div class="mbar lead"><span>FlashFiles</span><i style="--w:7.5%"></i><b>2 ms</b></div><div class="mbar"><span>The usual Mac way</span><i style="--w:100%"></i><b>28 ms</b></div></div></div>
+      <div class="cmp-row"><div class="cmp-what">10,000 files</div><div><div class="mbar lead"><span>FlashFiles</span><i style="--w:6.1%"></i><b>17 ms</b></div><div class="mbar"><span>The usual Mac way</span><i style="--w:100%"></i><b>274 ms</b></div></div></div>
+      <div class="cmp-row"><div class="cmp-what">100,000 files</div><div><div class="mbar lead"><span>FlashFiles</span><i style="--w:5.5%"></i><b>161 ms</b></div><div class="mbar"><span>The usual Mac way</span><i style="--w:100%"></i><b>2.92 s</b></div></div></div>
+      <div class="cmp-x"><strong class="gy">18×</strong><p>faster on a folder of 100,000 files</p></div>
+    </div>
+    <p class="note rv">The speed test built into FlashFiles (Settings › Speed test), the middle of three runs, on an Apple M4 Pro. “The usual Mac way” is the system's own folder listing, which most Mac apps use; it is not a measurement of Finder itself.</p>
+  </div>
+  <div class="wrap meas">
+    <h3 class="mh rv">The engine underneath.</h3>
+    <p class="sub rv">FlashFiles runs on an open-source engine written in Rust. On Windows, the engine's authors measured it against three other file managers.</p>
+    <div class="cmp glass rv">
+      <div class="cmp-row"><div class="cmp-what">An empty folder<small>time to a standing list</small></div><div><div class="mbar lead"><span>FlashFiles' engine</span><i style="--w:5.3%"></i><b>52 ms</b></div><div class="mbar"><span>File Explorer</span><i style="--w:100%"></i><b>972 ms</b></div><div class="mbar"><span>Files</span><i style="--w:72%"></i><b>700 ms</b></div><div class="mbar"><span>Arke</span><i style="--w:7.6%"></i><b>74 ms</b></div></div></div>
+      <div class="cmp-row"><div class="cmp-what">100,000 files<small>time to a standing list</small></div><div><div class="mbar lead"><span>FlashFiles' engine</span><i style="--w:2.5%"></i><b>101 ms</b></div><div class="mbar"><span>File Explorer</span><i style="--w:29%"></i><b>1.15 s</b></div><div class="mbar"><span>Files</span><i style="--w:100%"></i><b>3.96 s</b></div><div class="mbar"><span>Arke</span><i style="--w:2.8%"></i><b>111 ms</b></div></div></div>
+      <div class="cmp-row"><div class="cmp-what">Memory<small>with 100,000 files listed</small></div><div><div class="mbar lead"><span>FlashFiles' engine</span><i style="--w:18.7%"></i><b>52 MB</b></div><div class="mbar"><span>File Explorer</span><i style="--w:31.3%"></i><b>87 MB</b></div><div class="mbar"><span>Files</span><i style="--w:100%"></i><b>278 MB</b></div><div class="mbar"><span>Arke</span><i style="--w:26.3%"></i><b>73 MB</b></div></div></div>
+    </div>
+    <div class="tri">
+      <div class="fx glass rv"><strong class="gy">17×</strong><h3>Faster copying</h3><p>10,000 small files copied in 1.0 s. Windows' own copy engine, the one File Explorer uses, needed 17.0 s.</p></div>
+      <div class="fx glass rv" style="--d:.08s"><strong class="gb">8×</strong><h3>Faster ZIP extract</h3><p>A ZIP of 10,000 files unpacked in 3.2 s. Windows' compressed folders needed 26.2 s.</p></div>
+      <div class="fx glass rv" style="--d:.16s"><strong class="gy">10×</strong><h3>Faster RAR</h3><p>Than the official UnRAR on a 1.3 GB archive, decoded by the engine's own pure-Rust reader.</p></div>
+    </div>
+    <p class="note rv">Measured by the engine's authors on one Windows 11 PC (Ryzen 7 9800X3D, 32 GB, NVMe SSD) with version 1.1.5 of the engine, Files 4.3 and Arke 0.12, in December 2026. These are the engine's figures on Windows; they were not measured again on FlashFiles, whose Windows version is not released yet.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <p class="eye rv">Features</p>
+    <h2 class="rv">Built for the folders you actually have.</h2>
+    <div class="bento">
+      <div class="fx glass full rv"><strong class="gy">2</strong><h3>Panes, side by side, with tabs</h3><p>Each pane keeps its own tabs, history and view. Drag across the middle to copy or move; pull a tab out to make a new window.</p><div class="chips"><span class="cy">Projects</span><span class="cb">Photos</span><span>+</span></div></div>
+      <div class="fx glass rv" style="--d:.08s"><strong class="gb">0</strong><h3>Disk calls on the window's thread</h3><p>Listing, thumbnails, searches and copies each run on their own.</p></div>
+      <div class="fx glass rv"><h3>A copy engine of its own</h3><p>Thousands of small files are copied in parallel instead of one after another.</p><div class="chips"><span class="cy">parallel</span><span class="cb">verified</span></div></div>
+      <div class="fx glass rv" style="--d:.08s"><h3>Archives open like folders</h3><p>Browse, extract and edit in place, password-protected ones included.</p><div class="chips"><span>ZIP</span><span>7z</span><span>RAR</span><span>tar</span><span>ISO</span></div></div>
+      <div class="fx glass rv" style="--d:.16s"><h3>Undo almost anything</h3><p>Renames, copies, moves and deletes can all be taken back, in order.</p><div class="chips"><kbd data-mod>⌘</kbd><kbd>Z</kbd></div></div>
+      <div class="fx glass wide rv"><h3>Command palette</h3><p>Every command a few keystrokes away, and every shortcut can be changed.</p><div class="chips"><kbd data-mod>⌘</kbd><kbd>Shift</kbd><kbd>P</kbd></div></div>
+      <div class="fx glass wide rv" style="--d:.08s"><h3>Tags, bulk rename, Git</h3><p>Colour tags, a rename tool for hundreds of files at once and a Git status column.</p><div class="chips"><span class="cy">Work</span><span class="cb">Review</span><span>Modified</span></div></div>
+      <div class="fx glass rv"><strong>49</strong><h3>Languages</h3><p>The same app and the same shortcuts on macOS and on Windows.</p></div>
+      <div class="fx glass full rv" style="--d:.08s"><h3>Convert from the right-click menu</h3><p>Pictures, sound, video, documents and archives into other formats, without leaving the folder. Network shares, FTP and SFTP sit in the sidebar like any other place.</p><div class="chips"><span>JPEG</span><span>PNG</span><span>WebP</span><span>MP3</span><span>MP4</span><span>PDF</span><span>SFTP</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="preview">
+  <div class="wrap">
+    <p class="eye rv">Preview</p>
+    <h2 class="rv">Press Space. See it now.</h2>
+    <p class="sub rv">The preview runs as its own program, so a heavy video never slows the file manager down.</p>
+    <div class="pv glass rv" id="pv">
+      <div class="keyside"><button class="space" id="space" aria-label="Space: toggle the preview">SPACE</button><span class="note">Press Space, or click the key.<br><br><kbd>←</kbd> <kbd>→</kbd> next file</span></div>
+      <div class="view">
+        <div class="fileico"><i></i><span id="pvfile">aurora.webp</span></div>
+        <div class="card"><div class="a" id="pvart" data-k="img"></div><footer><span id="pvname">aurora.webp</span><small id="pvmeta">Picture, 2400 × 1600</small></footer></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="send">
+  <div class="wrap">
+    <p class="eye rv">Fast transfer</p>
+    <h2 class="rv">Mac to PC at full speed. No cloud in between.</h2>
+    <p class="sub rv">Right-click, Send with Ferry. Files and folders go straight to FlashFiles on your other computers on the same network.</p>
+    <div class="send glass rv">
+      <div class="dev a"><i><svg aria-hidden="true"><use href="#os-mac"/></svg></i>Studio Mac<small>macOS</small></div>
+      <div class="wire" aria-hidden="true"><b></b><b></b><b></b><span class="pair">482 913</span></div>
+      <div class="dev b"><i><svg aria-hidden="true"><use href="#os-win"/></svg></i>Desk PC<small>Windows</small></div>
+    </div>
+    <div class="cols">
+      <div class="glass rv"><h3>Device to device</h3><p>Encrypted with QUIC and TLS 1.3. No server, no account, nothing leaves your network.</p></div>
+      <div class="glass rv" style="--d:.08s"><h3>Pair once</h3><p>Both screens show the same six-digit code. After that, trusted devices deliver without asking.</p></div>
+      <div class="glass rv" style="--d:.16s"><h3>Picks up where it stopped</h3><p>A transfer that breaks off resumes from the same byte, and every file is checked on arrival.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <p class="eye rv">Install</p>
+    <h2 class="rv">Three steps. Then it is yours.</h2>
+    <div class="steps">
+      <div class="glass rv"><h3>Get it</h3><p>From the terminal with one line, from the GitHub releases, or as an application you download. All three lead to the same release.</p></div>
+      <div class="glass rv" style="--d:.08s"><h3>Open it</h3><p data-open></p></div>
+      <div class="glass rv" style="--d:.16s"><h3>Make it your default</h3><p>Optional: Settings › Advanced › Set as default file manager. Removing FlashFiles puts the system one back.</p></div>
+    </div>
+    <div class="final rv">
+      <h2>Stop waiting on <i class="gm">folders.</i></h2>
+      <p>No account, no ads, nothing sent anywhere. And it is free.</p>
+      <div class="cta">
+        <a class="pill xl" href="#get"><svg><use href="#i-term"/></svg>Terminal</a>
+        <a class="pill xl" data-repo href="#"><svg><use href="#gh"/></svg>GitHub</a>
+        <a class="pill w xl" data-dl href="#"><svg><use href="#i-box"/></svg>Application</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="end">© 2026 CDAV.IO</footer>
+
+<nav class="dock" aria-label="Sections">
+  <a class="home" href="#top" aria-label="FlashFiles"><svg><use href="#icon"/></svg><em aria-hidden="true">FlashFiles</em></a>
+  <hr>
+  <a href="#window" aria-label="Window"><svg><use href="#i-win"/></svg><em aria-hidden="true">Window</em></a>
+  <a href="#get" aria-label="Get FlashFiles"><svg><use href="#i-term"/></svg><em aria-hidden="true">Get FlashFiles</em></a>
+  <a href="#speed" aria-label="Speed"><svg><use href="#i-speed"/></svg><em aria-hidden="true">Speed</em></a>
+  <a href="#features" aria-label="Features"><svg><use href="#i-grid"/></svg><em aria-hidden="true">Features</em></a>
+  <a href="#preview" aria-label="Preview"><svg><use href="#i-eye"/></svg><em aria-hidden="true">Preview</em></a>
+  <a href="#send" aria-label="Fast transfer"><svg><use href="#i-send"/></svg><em aria-hidden="true">Fast transfer</em></a>
+  <a href="#install" aria-label="Install"><svg><use href="#i-box"/></svg><em aria-hidden="true">Install</em></a>
+  <hr>
+  <a class="get" data-dl href="#" aria-label="Download"><svg><use href="#i-dl"/></svg><em aria-hidden="true">Download</em></a>
+</nav>
+
+<script>
+(() => {
+document.documentElement.classList.add('js');
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+/* the big icon is the same drawing as every other one */
+$('#bigicon').innerHTML = $('#icon').innerHTML;
+
+/* ---- one place for every link ---- */
+const REPO = 'https://github.com/CDAVIO/FlashFiles';
+const REL = REPO + '/releases/latest/download/';
+const OS = {
+  mac: { label: 'Download for macOS', file: 'flashfiles-mac.dmg', prompt: '$', cmd: `curl -fsSL ${REL}install.sh | sh`, mod: '⌘',
+         note: 'A disk image for macOS 26, on Apple silicon or Intel. Open it and drag FlashFiles to Applications.',
+         open: 'Drag FlashFiles to Applications and open it. It installs for your user and needs no administrator rights.' },
+  // no Windows release yet: file and cmd come back when there is one (flashfiles-win-Setup.exe, install.ps1)
+  win: { label: 'Windows: coming soon', file: null, prompt: 'PS>', cmd: null, mod: 'Ctrl',
+         note: 'The Windows version, for Windows 11 on x64 and ARM64, is not released yet. New releases appear on GitHub.',
+         open: 'The Windows version is not released yet. When it is, it installs for your user and needs no administrator rights.' }
+};
+let os = /Win/i.test(navigator.userAgent) ? 'win' : 'mac', typing = 0;
+const SOON = 'Not released yet';
+const copyText = { terminal: () => OS[os].cmd || '', github: () => REPO, app: () => OS[os].file ? REL + OS[os].file : REPO + '/releases' };
+function type() {
+  const id = ++typing, el = $('#typed'), cmd = OS[os].cmd || SOON;
+  if (still) { el.textContent = cmd; return; }
+  el.textContent = ''; let i = 0;
+  (function tick() { if (id !== typing) return; el.textContent = cmd.slice(0, ++i); if (i < cmd.length) setTimeout(tick, 14 + Math.random() * 22); })();
+}
+function setOS(next) {
+  os = next; const o = OS[os];
+  $$('[data-os]').forEach(b => b.setAttribute('aria-pressed', b.dataset.os === os));
+  $$('[data-dl]').forEach(a => a.href = o.file ? REL + o.file : REPO + '/releases');
+  $$('[data-copy="terminal"]').forEach(b => b.disabled = !o.cmd);
+  $$('[data-dl-label]').forEach(s => s.textContent = o.label);
+  $$('[data-os-icon]').forEach(u => u.setAttribute('href', '#os-' + os));
+  $$('[data-repo]').forEach(a => a.href = REPO);
+  $$('[data-mod]').forEach(k => k.textContent = o.mod);
+  $('[data-prompt]').textContent = o.prompt;
+  $('[data-clone]').textContent = REPO.replace('https://', '');
+  $('[data-file]').textContent = o.file || SOON;
+  $('[data-dl-word]').textContent = o.file ? 'Download' : 'Releases';
+  $('[data-appnote]').textContent = o.note;
+  $('[data-open]').textContent = o.open;
+  type();
+}
+$$('[data-os]').forEach(b => b.onclick = () => setOS(b.dataset.os));
+$$('[data-copy]').forEach(b => b.onclick = async () => {
+  const was = b.textContent;
+  try { await navigator.clipboard.writeText(copyText[b.dataset.copy]()); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = was, 1400);
+});
+setOS(os);
+
+/* ---- hero canvas: flying through files at speed ---- */
+const hero = $('.hero'), cv = $('.hero canvas'), cx = cv.getContext('2d'); let W, H, dpr, boost = 0, lastY = 0, lastT = 0;
+const COL = ['#ffd60a', '#ff3b30', '#ffffff', '#ff3b30', '#ffd60a', '#ff9d94'];
+const stars = Array.from({ length: 340 }, (_, i) => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random(), c: COL[i % COL.length] }));
+function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight; cv.width = W * dpr; cv.height = H * dpr; }
+function warp(dt) {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  const ox = W / 2, oy = H * .36, sp = .16 + boost * 1.6, f = Math.max(W, H) * .62; cx.lineCap = 'round';
+  for (const s of stars) {
+    const pz = s.z; s.z -= sp * dt;
+    if (s.z <= .02) { s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; s.z = 1; continue; }
+    const x0 = ox + s.x / pz * f, y0 = oy + s.y / pz * f, tail = pz + .035 + boost * .2;
+    const x1 = ox + s.x / tail * f, y1 = oy + s.y / tail * f, x2 = ox + s.x / s.z * f, y2 = oy + s.y / s.z * f;
+    if (x2 < -80 || x2 > W + 80 || y2 < -80 || y2 > H + 80) { s.z = 0; continue; }
+    const a = clamp(1 - s.z) * clamp(Math.hypot(x2 - ox, y2 - oy) / 260);
+    cx.globalAlpha = a * .9; cx.strokeStyle = s.c; cx.lineWidth = .6 + (1 - s.z) * 2.6;
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  }
+  cx.globalAlpha = 1;
+}
+function frame(ms) {
+  const dt = Math.min(.05, (ms - lastT) / 1000 || .016); lastT = ms;
+  boost += (clamp(Math.abs(scrollY - lastY) / 60) - boost) * .12; lastY = scrollY;
+  if (scrollY < innerHeight * 1.1) warp(dt);
+  if (!still) requestAnimationFrame(frame);
+}
+size(); if (still) { for (let i = 0; i < 40; i++) warp(.03); } else requestAnimationFrame(frame);
+hero.addEventListener('pointerdown', () => boost = 1);
+
+/* ---- the icon follows the pointer ---- */
+const tile = $('.app .t'), spec = $('.app .spec');
+hero.addEventListener('pointermove', e => {
+  const r = hero.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  tile.style.setProperty('--ry', (x - .5) * 50 + 'deg'); tile.style.setProperty('--rx', -(y - .4) * 36 + 'deg');
+  spec.style.setProperty('--sx', (1 - x) * 100 + '%'); spec.style.setProperty('--sy', (1 - y) * 100 + '%');
+});
+hero.addEventListener('pointerleave', () => { tile.style.removeProperty('--ry'); tile.style.removeProperty('--rx'); });
+
+/* ---- everything tied to scrolling ---- */
+const hin = $('.hin'), winEl = $('#win'), rvs = $$('.rv'), secs = $$('main section'), dockLinks = $$('.dock a[href^="#"]:not(.get)');
+let queued = false;
+function onScroll() {
+  queued = false; const vh = innerHeight, p = clamp(scrollY / vh);
+  if (!still) { hin.style.transform = `translateY(${p * 90}px) scale(${1 - p * .14})`; hin.style.opacity = 1 - p * 1.25; }
+  const wr = winEl.parentElement.getBoundingClientRect();
+  winEl.style.setProperty('--t', still ? 1 : clamp((vh - wr.top) / (vh * .72)).toFixed(3));
+  rvs.forEach(el => { if (!el.classList.contains('in') && el.getBoundingClientRect().top < vh * .92) el.classList.add('in'); });
+  const line = vh * .45, end = vh + scrollY >= document.documentElement.scrollHeight - 4;
+  let on = secs.find(s => { const r = s.getBoundingClientRect(); return r.top <= line && r.bottom > line; }) || secs[0];
+  if (end) on = secs[secs.length - 1];
+  dockLinks.forEach(a => a.classList.toggle('on', a.hash === '#' + on.id && on.id !== 'top'));
+}
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+addEventListener('resize', () => { size(); onScroll(); }); onScroll();
+
+/* ---- the dock grows under the pointer, as the macOS one does ---- */
+const dock = $('.dock'), items = $$('.dock a');
+if (matchMedia('(hover: hover) and (min-width: 901px)').matches && !still) {
+  dock.addEventListener('pointermove', e => items.forEach(a => {
+    const r = a.getBoundingClientRect(), d = Math.abs(e.clientX - (r.left + r.width / 2));
+    a.style.setProperty('--s', (1 + .62 * Math.pow(clamp(1 - d / 150), 1.6)).toFixed(3));
+  }));
+  dock.addEventListener('pointerleave', () => items.forEach(a => a.style.setProperty('--s', 1)));
+}
+
+/* ---- window demo ---- */
+const L = [['archive', 'd', '4 items'], ['brand-assets', 'd', '31 items'], ['invoices 2026', 'd', '12 items'], ['flashfiles', 'd', '208 items'], ['website', 'd', '57 items'],
+  ['budget-q4.xlsx', 'f', '38.7 KB'], ['cover-art.psd', 'f', '29.6 MB'], ['launch-trailer.mp4', 'f', '44.3 MB'], ['pitch-deck.pdf', 'f', '2.86 MB'], ['roadmap.md', 'f', '6.10 KB']];
+const R = [['assets', 'd', '84 items'], ['pages', 'd', '19 items'], ['index.html', 'f', '14.2 KB'], ['styles.css', 'f', '9.80 KB'], ['hero.webp', 'f', '412 KB'], ['fonts.zip', 'z', '1.90 MB'], ['README.md', 'f', '2.40 KB']];
+const look = $('#look'); let cur;
+function fill(side, data, sel) {
+  $(`.pn.${side} .rows`).innerHTML = data.map((r, i) => `<div class="row${i === sel ? ' sel' : ''}" data-m="${r[2]}"><i class="ic ${r[1] === 'd' ? '' : r[1]}"></i><span>${r[0]}</span><small>${r[2]}</small></div>`).join('');
+}
+fill('l', L, 6); fill('r', R, -1); cur = $('.pn.l .row.sel');
+winEl.addEventListener('click', e => {
+  if (look.classList.contains('on')) return look.classList.remove('on');
+  const pn = e.target.closest('.pn'), row = e.target.closest('.row'); if (!pn) return;
+  $$('.pn', winEl).forEach(p => p.classList.toggle('act', p === pn));
+  if (row) { $$('.row.sel', winEl).forEach(r => r.classList.remove('sel')); row.classList.add('sel'); cur = row; }
+});
+winEl.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); if (!cur) return;
+    $('#lookname').textContent = $('span', cur).textContent; $('#lookmeta').textContent = cur.dataset.m; look.classList.toggle('on'); }
+  else if (e.key === 'Escape') look.classList.remove('on');
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!cur) return;
+    const n = e.key === 'ArrowDown' ? cur.nextElementSibling : cur.previousElementSibling;
+    if (n) { cur.classList.remove('sel'); n.classList.add('sel'); cur = n; } }
+});
+
+/* ---- marquee ---- */
+const chips = ['Tabs', 'Dual pane', 'Preview on Space', 'Fast transfer', 'Archives as folders', 'ZIP, 7z and RAR', 'Command palette', 'Bulk rename', 'Git status', 'Colour tags', 'Undo and redo', 'Folder sizes', 'FTP and SFTP', 'Converter', '49 languages'];
+$('#mq').innerHTML = [...chips, ...chips].map(c => `<span>${c}</span>`).join('');
+
+/* ---- speed lab: a real virtual list ---- */
+const vl = $('#vl'), sp = $('.sp', vl), msEl = $('#ms'), ticks = $('#ticks'), RH = 28; let names = [], N = 100000, ran = false;
+ticks.innerHTML = '<i></i>'.repeat(48);
+const A = ['invoice', 'render', 'draft', 'scan', 'export', 'backup', 'photo', 'clip', 'notes', 'report', 'mix', 'frame', 'layout', 'brief', 'sheet', 'take'];
+const B = ['final', 'client', 'studio', 'raw', 'v2', 'print', 'web', 'edit', 'master', 'proof', 'alt', 'wide'];
+const X = ['pdf', 'png', 'mp4', 'psd', 'md', 'xlsx', 'webp', 'zip', 'mov', 'txt'];
+function draw() {
+  const top = vl.scrollTop / RH | 0, n = Math.min(names.length, top + 10); let h = '';
+  for (let i = top; i < n; i++) h += `<div class="r" style="top:${i * RH}px"><b>${(i + 1).toLocaleString('en')}</b><span>${names[i]}</span><u>${(names[i].length * 37 % 900 + 12)} KB</u></div>`;
+  sp.innerHTML = h;
+}
+function run() {
+  msEl.textContent = '…'; $$('i', ticks).forEach(i => i.className = '');
+  setTimeout(() => {
+    const t0 = performance.now(); let s = 9301; const out = new Array(N);
+    for (let i = 0; i < N; i++) { s = (s * 49297 + 233280 + i) % 2147483647; out[i] = A[s % 16] + '-' + B[(s >> 4) % 12] + '-' + (s % 99991).toString(36) + '.' + X[(s >> 8) % 10]; }
+    out.sort(); names = out; sp.style.height = N * RH + 'px'; vl.scrollTop = 0; draw(); void vl.offsetHeight;
+    const ms = Math.max(1, Math.round(performance.now() - t0)), lit = Math.min(48, Math.ceil(ms / 5));
+    $('#nlabel').textContent = N.toLocaleString('en');
+    const t1 = performance.now(), dur = still ? 0 : Math.min(900, 300 + ms * 3);
+    (function up(now) {
+      const k = dur ? clamp((now - t1) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+      msEl.textContent = Math.round(ms * e);
+      $$('i', ticks).forEach((d, i) => d.className = i < Math.round(lit * e) ? 'on' + (i >= 24 ? ' late' : '') : '');
+      if (k < 1) requestAnimationFrame(up);
+    })(performance.now());
+  }, 60);
+}
+vl.addEventListener('scroll', draw, { passive: true });
+$$('[data-n]').forEach(b => b.onclick = () => { N = +b.dataset.n; $$('[data-n]').forEach(x => x.setAttribute('aria-pressed', x === b)); run(); });
+$('#again').onclick = run;
+addEventListener('scroll', function first() { if (!ran && $('.read').getBoundingClientRect().top < innerHeight * .8) { ran = true; run(); removeEventListener('scroll', first); } }, { passive: true });
+
+/* ---- cards light up under the pointer ---- */
+$$('.fx, .way').forEach(c => c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }));
+
+/* ---- preview ---- */
+const pv = $('#pv'), key = $('#space'); let pi = 0;
+const files = [
+  ['aurora.webp', 'Picture, 2400 × 1600', 'img', ''],
+  ['main.rs', 'Rust source, 42 lines', 'code', '<pre><b>fn</b> <i>list</i>(dir: &amp;Path) -&gt; Listing {\n    <b>let</b> rows = read_beside_ui(dir);\n    draw_first(rows.visible());\n    rows.fill_as_they_arrive()\n}</pre>'],
+  ['field-recording.wav', 'Audio, 3 min 12 s', 'wav', '<div class="wave">' + Array.from({ length: 40 }, (_, i) => `<i style="height:${20 + (i * 53 % 70)}%;animation-delay:${-(i * 37 % 110) / 100}s"></i>`).join('') + '</div>']
+];
+function show() { const f = files[pi]; $('#pvfile').textContent = $('#pvname').textContent = f[0]; $('#pvmeta').textContent = f[1]; const a = $('#pvart'); a.dataset.k = f[2]; a.innerHTML = f[3]; }
+function toggle() { pv.classList.toggle('open'); key.classList.add('dn'); setTimeout(() => key.classList.remove('dn'), 120); }
+key.onclick = toggle;
+addEventListener('keydown', e => {
+  if (e.target.closest('#win, button, a, input, .vl')) return;
+  const r = pv.getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { pi = (pi + (e.key === 'ArrowRight' ? 1 : files.length - 1)) % files.length; show(); }
+});
+show();
+})();
+</script>
+</body>
+</html>

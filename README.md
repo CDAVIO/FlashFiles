@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://cdavio.github.io/FlashFiles/"><b>Website</b></a> ·
   <a href="#terminal"><b>Terminal</b></a> ·
   <a href="#github"><b>GitHub</b></a> ·
   <a href="#application"><b>Application</b></a>
